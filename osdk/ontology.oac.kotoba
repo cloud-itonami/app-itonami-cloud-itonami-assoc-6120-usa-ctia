@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-assoc-6120-usa-ctia
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.ctiawirelessrulecatalog.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-assoc-6120-usa-ctia")
+  (:iri-base "https://itonami.cloud/ns/ctia-wireless-rule-catalog#")
+
+  (class :ctia-wireless-rule-catalog/RegulatoryRule
+    (:extends [:kotoba/Resource])
+    (:implements [:ctia-wireless-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ctia-wireless-rule-catalog/entityId)
+    (:required [:ctia-wireless-rule-catalog/entityId :ctia-wireless-rule-catalog/ruleCode :ctia-wireless-rule-catalog/ruleTitle :ctia-wireless-rule-catalog/ruleBody :ctia-wireless-rule-catalog/effectiveDate :ctia-wireless-rule-catalog/revisionCount :ctia-wireless-rule-catalog/isEnforceable])
+    (:invariant "Every RegulatoryRuleSForm must have exactly one :ctia/rule-code and :ctia/effective-date; rule-body must be non-empty.")
+    (:meaning "S-form representation of a CTIA self-regulatory rule with predicate :ctia/rule"))
+
+  (class :ctia-wireless-rule-catalog/AssociationFact
+    (:extends [:kotoba/Resource])
+    (:implements [:ctia-wireless-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ctia-wireless-rule-catalog/entityId)
+    (:required [:ctia-wireless-rule-catalog/entityId :ctia-wireless-rule-catalog/factPredicate :ctia-wireless-rule-catalog/factValue :ctia-wireless-rule-catalog/sourceAuthority :ctia-wireless-rule-catalog/assertedAt :ctia-wireless-rule-catalog/isVerified])
+    (:invariant "AssociationFactSForm must reference a :kotoba/source-authority that is in the approved authority registry; no circular fact derivation is pe")
+    (:meaning "S-form assertion about CTIA membership or industry standing per ADR 0001 source authority"))
+
+  (class :ctia-wireless-rule-catalog/ComplianceObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:ctia-wireless-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ctia-wireless-rule-catalog/entityId)
+    (:required [:ctia-wireless-rule-catalog/entityId :ctia-wireless-rule-catalog/obligationCode :ctia-wireless-rule-catalog/obligationDescription :ctia-wireless-rule-catalog/deadline :ctia-wireless-rule-catalog/complianceScore :ctia-wireless-rule-catalog/isFulfilled])
+    (:invariant "ComplianceObligationSForm must have :ctia/deadline strictly after :ctia/effective-date of its source rule; compliance-score must be in [0.0,")
+    (:meaning "S-form obligation derived from regulatory rules, scoped to a member entity"))
+
+  (class :ctia-wireless-rule-catalog/MemberEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:ctia-wireless-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ctia-wireless-rule-catalog/entityId)
+    (:required [:ctia-wireless-rule-catalog/entityId :ctia-wireless-rule-catalog/legalName :ctia-wireless-rule-catalog/memberTier :ctia-wireless-rule-catalog/joinedAt :ctia-wireless-rule-catalog/annualRevenueUsd :ctia-wireless-rule-catalog/isActive])
+    (:invariant "MemberEntitySForm must have :ctia/member-tier in {full, associate, vendor}; joined-at must precede any obligation derivation.")
+    (:meaning "S-form record of a CTIA member entity with ISIC 6120 classification"))
+
+  (class :ctia-wireless-rule-catalog/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:ctia-wireless-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ctia-wireless-rule-catalog/entityId)
+    (:required [:ctia-wireless-rule-catalog/entityId :ctia-wireless-rule-catalog/actionRef :ctia-wireless-rule-catalog/actorId :ctia-wireless-rule-catalog/occurredAt :ctia-wireless-rule-catalog/entryHash :ctia-wireless-rule-catalog/isImmutable])
+    (:invariant "AuditLedgerEntrySForm must have :ctia/entry-hash matching the SHA-256 of its canonical serialization; once sealed, no field mutation is perm")
+    (:meaning "S-form immutable audit record in the association-compliance-governor ledger"))
+
+  (class :ctia-wireless-rule-catalog/GovernancePolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:ctia-wireless-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ctia-wireless-rule-catalog/entityId)
+    (:required [:ctia-wireless-rule-catalog/entityId :ctia-wireless-rule-catalog/policyCode :ctia-wireless-rule-catalog/policyDescription :ctia-wireless-rule-catalog/enforcementLevel :ctia-wireless-rule-catalog/reviewIntervalDays :ctia-wireless-rule-catalog/isActive])
+    (:invariant "GovernancePolicySForm must have :ctia/enforcement-level in {advisory, mandatory, binding}; review-interval-days must be a positive integer.")
+    (:meaning "S-form governance policy under the association-compliance-governor"))
+
+  (relation :ctia-wireless-rule-catalog/ruleObligation
+    (:from :ctia-wireless-rule-catalog/RegulatoryRule)
+    (:to :ctia-wireless-rule-catalog/ComplianceObligation)
+    (:foreign-key :ctia-wireless-rule-catalog/entityId))
+
+  (relation :ctia-wireless-rule-catalog/memberObligation
+    (:from :ctia-wireless-rule-catalog/MemberEntity)
+    (:to :ctia-wireless-rule-catalog/ComplianceObligation)
+    (:foreign-key :ctia-wireless-rule-catalog/entityId))
+
+  (relation :ctia-wireless-rule-catalog/factRule
+    (:from :ctia-wireless-rule-catalog/AssociationFact)
+    (:to :ctia-wireless-rule-catalog/RegulatoryRule)
+    (:foreign-key :ctia-wireless-rule-catalog/entityId))
+
+  (relation :ctia-wireless-rule-catalog/policyGovernance
+    (:from :ctia-wireless-rule-catalog/GovernancePolicy)
+    (:to :ctia-wireless-rule-catalog/RegulatoryRule)
+    (:foreign-key :ctia-wireless-rule-catalog/entityId))
+
+  (relation :ctia-wireless-rule-catalog/entryAudit
+    (:from :ctia-wireless-rule-catalog/AuditLedgerEntry)
+    (:to :ctia-wireless-rule-catalog/MemberEntity)
+    (:foreign-key :ctia-wireless-rule-catalog/entityId))
+
+  (action :ctia-wireless-rule-catalog/publish-regulatory-rule
+    (:target :ctia-wireless-rule-catalog/RegulatoryRule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Publishes a new CTIA self-regulatory rule into the catalog and creates an audit ledger entry."))
+
+  (action :ctia-wireless-rule-catalog/assert-association-fact
+    (:target :ctia-wireless-rule-catalog/AssociationFact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a new Kotoba S-form association fact with source authority attribution per ADR 0001."))
+
+  (action :ctia-wireless-rule-catalog/derive-compliance-obligation
+    (:target :ctia-wireless-rule-catalog/ComplianceObligation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Derives a compliance obligation from an existing regulatory rule and links it to a member entity."))
+
+  (action :ctia-wireless-rule-catalog/register-member-entity
+    (:target :ctia-wireless-rule-catalog/MemberEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new wireless telecommunications entity as a CTIA member."))
+
+  (action :ctia-wireless-rule-catalog/seal-audit-ledger-entry
+    (:target :ctia-wireless-rule-catalog/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Seals an audit ledger entry making it immutable and computing its cryptographic hash."))
+
+  (action :ctia-wireless-rule-catalog/activate-governance-policy
+    (:target :ctia-wireless-rule-catalog/GovernancePolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Activates a governance policy under the association-compliance-governor and links it to governed rules."))
+
+)
