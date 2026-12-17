@@ -1,5 +1,5 @@
 export type $ExpectedClientVersion = '2.96.0';
-export const $osdkMetadata = { extraUserAgent: '@itonami/ctia-wireless-rule-catalog-osdk/1' };
+export const $osdkMetadata = { extraUserAgent: '@itonami/assoc-6120-usa-ctia-osdk/1' };
 
 export const $ontologyRid = 'ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-assoc-61-v1';
 /**
